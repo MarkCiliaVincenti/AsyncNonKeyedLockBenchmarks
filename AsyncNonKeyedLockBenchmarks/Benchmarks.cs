@@ -1,228 +1,100 @@
-﻿using AsyncKeyedLock;
+using AsyncKeyedLock;
 using BenchmarkDotNet.Attributes;
-using BenchmarkDotNet.Configs;
-using BenchmarkDotNet.Diagnosers;
 using DeterministicGuids;
 
-namespace AsyncNonKeyedLockBenchmarks
+namespace AsyncNonKeyedLockBenchmarks;
+
+[MemoryDiagnoser]
+[JsonExporterAttribute.Full]
+[JsonExporterAttribute.FullCompressed]
+public class Benchmarks
 {
-    [Config(typeof(MemoryConfig))]
-    [MemoryDiagnoser]
-    [JsonExporterAttribute.Full]
-    [JsonExporterAttribute.FullCompressed]
-    public class Benchmarks
+    [ParamsSource(nameof(Configurations))]
+    public (int OperationsPerWorker, int Contention) Setting { get; set; }
+    public (int OperationsPerWorker, int Contention)[] Configurations { get; } =
     {
-        private class MemoryConfig : ManualConfig
+        (200, 100),
+        (200, 10_000),
+        (10_000, 100)
+    };
+
+    [Params(0, 1, 5)] public int GuidReversals { get; set; }
+
+    private AsyncNonKeyedLocker _locker = null!;
+    private Nito.AsyncEx.AsyncLock _asyncEx = null!;
+    private AsyncUtilities.AsyncLock _asyncUtilities = null!;
+    private NeoSmart.AsyncLock.AsyncLock _neoSmart = null!;
+    private Proto.Promises.Threading.AsyncLock _protoPromise = null!;
+
+    private void Operation()
+    {
+        for (int i = 0; i < GuidReversals; i++)
         {
-            public MemoryConfig()
-            {
-                AddDiagnoser(MemoryDiagnoser.Default);
-            }
+            var guid = DeterministicGuid.Create(DeterministicGuid.Namespaces.Events, i.ToString());
+            var reversed = new string(guid.ToString().Reverse().ToArray());
+            GC.KeepAlive(reversed);
         }
-
-        [Params(200_000, 500_000)] public int Contention { get; set; }
-
-        [Params(0, 1, 5)] public int GuidReversals { get; set; }
-
-        private void Operation()
-        {
-            for (int i = 0; i < GuidReversals; i++)
-            {
-                Guid guid = DeterministicGuid.Create(DeterministicGuid.Namespaces.Events, i.ToString());
-                var guidString = guid.ToString();
-                guidString = guidString.Reverse().ToString();
-#pragma warning disable CS8602 // Dereference of a possibly null reference.
-                if (guidString.Length != 53)
-                {
-                    throw new Exception($"Not 53 but {guidString?.Length}");
-                }
-#pragma warning restore CS8602 // Dereference of a possibly null reference.
-            }
-        }
-
-        private async Task RunTests(ParallelQuery<Task> tasks)
-        {
-            await Task.WhenAll(tasks).ConfigureAwait(false);
-        }
-
-        #region AsyncNonKeyedLocker
-        public AsyncNonKeyedLocker? AsyncNonKeyedLocker { get; set; }
-        public ParallelQuery<Task>? AsyncNonKeyedLockerTasks { get; set; }
-
-        [IterationSetup(Target = nameof(AsyncNonKeyedLock))]
-        public void SetupAsyncNonKeyedLock()
-        {
-            AsyncNonKeyedLocker = new();
-            AsyncNonKeyedLockerTasks = Enumerable.Range(1, Contention)
-                .Select(async i =>
-                {
-                    using (await AsyncNonKeyedLocker.LockAsync().ConfigureAwait(false))
-                    {
-                        Operation();
-                    }
-
-                    await Task.Yield();
-                }).AsParallel();
-        }
-
-        [IterationCleanup(Target = nameof(AsyncNonKeyedLock))]
-        public void CleanupAsyncKeyedLock()
-        {
-            AsyncNonKeyedLocker = null;
-            AsyncNonKeyedLockerTasks = null;
-        }
-
-        [Benchmark(Baseline = true, Description = "AsyncNonKeyedLocker")]
-        public async Task AsyncNonKeyedLock()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(AsyncNonKeyedLockerTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion AsyncKeyedLock
-
-        #region AsyncEx
-        public Nito.AsyncEx.AsyncLock? AsyncExLocker { get; set; }
-        public ParallelQuery<Task>? AsyncExLockerTasks { get; set; }
-
-        [IterationSetup(Target = nameof(AsyncEx))]
-        public void SetupAsyncEx()
-        {
-            AsyncExLocker = new();
-            AsyncExLockerTasks = Enumerable.Range(1, Contention)
-                .Select(async i =>
-                {
-                    using (await AsyncExLocker.LockAsync().ConfigureAwait(false))
-                    {
-                        Operation();
-                    }
-
-                    await Task.Yield();
-                }).AsParallel();
-        }
-
-        [IterationCleanup(Target = nameof(AsyncEx))]
-        public void CleanupAsyncEx()
-        {
-            AsyncExLocker = null;
-            AsyncExLockerTasks = null;
-        }
-
-        [Benchmark(Description = "Async.Ex.Coordination")]
-        public async Task AsyncEx()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(AsyncExLockerTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion AsyncEx
-
-        #region AsyncUtilities
-        public AsyncUtilities.AsyncLock? AsyncUtilitiesLocker { get; set; }
-        public ParallelQuery<Task>? AsyncUtilitiesLockerTasks { get; set; }
-
-        [IterationSetup(Target = nameof(AsyncUtilities))]
-        public void SetupAsyncUtilities()
-        {
-            AsyncUtilitiesLocker = new();
-            AsyncUtilitiesLockerTasks = Enumerable.Range(1, Contention)
-                .Select(async i =>
-                {
-                    using (await AsyncUtilitiesLocker.LockAsync().ConfigureAwait(false))
-                    {
-                        Operation();
-                    }
-
-                    await Task.Yield();
-                }).AsParallel();
-        }
-
-        [IterationCleanup(Target = nameof(AsyncUtilities))]
-        public void CleanupAsyncUtilities()
-        {
-            AsyncUtilitiesLocker = null;
-            AsyncUtilitiesLockerTasks = null;
-        }
-
-        [Benchmark(Description = "AsyncUtilities")]
-        public async Task AsyncUtilities()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(AsyncUtilitiesLockerTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion AsyncUtilities
-
-        #region NeoSmart
-        public NeoSmart.AsyncLock.AsyncLock? NeoSmartLocker { get; set; }
-        public ParallelQuery<Task>? NeoSmartTasks { get; set; }
-
-        [IterationSetup(Target = nameof(NeoSmart))]
-        public void SetupNeoSmart()
-        {
-            NeoSmartLocker = new();
-            NeoSmartTasks = Enumerable.Range(1, Contention)
-                .Select(async i =>
-                {
-                    using (await NeoSmartLocker.LockAsync().ConfigureAwait(false))
-                    {
-                        Operation();
-                    }
-
-                    await Task.Yield();
-                }).AsParallel();
-        }
-
-        [IterationCleanup(Target = nameof(NeoSmart))]
-        public void CleanupNeoSmart()
-        {
-            NeoSmartLocker = null;
-            NeoSmartTasks = null;
-        }
-
-        [Benchmark(Description = "NeoSmart.AsyncLock")]
-        public async Task NeoSmart()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(NeoSmartTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion NeoSmart
-
-        #region ProtoPromise
-        public Proto.Promises.Threading.AsyncLock? ProtoPromiseLocker { get; set; }
-        public ParallelQuery<Task>? ProtoPromiseTasks { get; set; }
-
-        [IterationSetup(Target = nameof(ProtoPromise))]
-        public void SetupProtoPromise()
-        {
-            ProtoPromiseLocker = new();
-            ProtoPromiseTasks = Enumerable.Range(1, Contention)
-                .Select(async i =>
-                {
-                    using (await ProtoPromiseLocker.LockAsync())
-                    {
-                        Operation();
-                    }
-
-                    await Task.Yield();
-                }).AsParallel();
-        }
-
-        [IterationCleanup(Target = nameof(ProtoPromise))]
-        public void CleanupProtoPromise()
-        {
-            ProtoPromiseLocker = null;
-            ProtoPromiseTasks = null;
-        }
-
-        [Benchmark(Description = "ProtoPromise.AsyncLock")]
-        public async Task ProtoPromise()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(ProtoPromiseTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion ProtoPromise
     }
+
+    private Task RunTests<TReleaser>(Func<ValueTask<TReleaser>> acquire)
+        where TReleaser : IDisposable
+    {
+        var (operationsPerWorker, contention) = Setting;
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var workers = new Task[contention];
+        for (int i = 0; i < workers.Length; i++)
+        {
+            workers[i] = RunWorker();
+        }
+
+        // Hold the first lock until every worker has attempted to acquire it.
+        start.SetResult();
+        return Task.WhenAll(workers);
+
+        async Task RunWorker()
+        {
+            for (int i = 0; i < operationsPerWorker; i++)
+            {
+                using var releaser = await acquire().ConfigureAwait(false);
+                if (i == 0)
+                {
+                    await start.Task.ConfigureAwait(false);
+                }
+                Operation();
+            }
+        }
+    }
+
+    [GlobalSetup(Target = nameof(AsyncNonKeyedLock))]
+    public void SetupAsyncNonKeyedLock() => _locker = new();
+
+    [GlobalCleanup(Target = nameof(AsyncNonKeyedLock))]
+    public void CleanupAsyncNonKeyedLock() => _locker.Dispose();
+
+    [Benchmark(Baseline = true, Description = "AsyncNonKeyedLocker")]
+    public Task AsyncNonKeyedLock() => RunTests(() => _locker.LockAsync());
+
+    [GlobalSetup(Target = nameof(AsyncEx))]
+    public void SetupAsyncEx() => _asyncEx = new();
+
+    [Benchmark(Description = "Nito.AsyncEx.Coordination")]
+    public Task AsyncEx() => RunTests(() => new ValueTask<IDisposable>(_asyncEx.LockAsync().AsTask()));
+
+    [GlobalSetup(Target = nameof(AsyncUtilities))]
+    public void SetupAsyncUtilities() => _asyncUtilities = new();
+
+    [Benchmark(Description = "AsyncUtilities")]
+    public Task AsyncUtilities() => RunTests(() => _asyncUtilities.LockAsync());
+
+    [GlobalSetup(Target = nameof(NeoSmart))]
+    public void SetupNeoSmart() => _neoSmart = new();
+
+    [Benchmark(Description = "NeoSmart.AsyncLock")]
+    public Task NeoSmart() => RunTests(() => new ValueTask<IDisposable>(_neoSmart.LockAsync()));
+
+    [GlobalSetup(Target = nameof(ProtoPromise))]
+    public void SetupProtoPromise() => _protoPromise = new();
+
+    [Benchmark(Description = "ProtoPromise.AsyncLock")]
+    public Task ProtoPromise() => RunTests(() => _protoPromise.LockAsync().AsValueTask());
 }
