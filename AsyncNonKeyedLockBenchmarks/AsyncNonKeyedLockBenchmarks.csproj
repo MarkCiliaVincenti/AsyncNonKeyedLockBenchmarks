@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
@@ -7,6 +7,12 @@
 		<Nullable>enable</Nullable>
 		<AsyncKeyedLockVersion Condition="'$(AsyncKeyedLockVersion)' == ''">9.0.0</AsyncKeyedLockVersion>
 	</PropertyGroup>
+
+	<ItemGroup>
+	  <Compile Remove="BenchmarkDotNet.Artifacts\**" />
+	  <EmbeddedResource Remove="BenchmarkDotNet.Artifacts\**" />
+	  <None Remove="BenchmarkDotNet.Artifacts\**" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="AsyncKeyedLock" Version="[$(AsyncKeyedLockVersion)]" />
