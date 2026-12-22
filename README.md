@@ -1,6 +1,6 @@
 # Benchmarks for the AsyncKeyedLock library's AsyncNonKeyedLocker
 
-[Latest benchmark results](https://markciliavincenti.github.io/AsyncNonKeyedLockBenchmarks/) | [Historical comparisons](https://markciliavincenti.github.io/AsyncNonKeyedLockBenchmarks/dev/bench/) | [GitHub Actions runs](https://github.com/MarkCiliaVincenti/AsyncNonKeyedLockBenchmarks/actions/workflows/dotnet.yml)
+[Latest benchmark results](https://markciliavincenti.github.io/AsyncNonKeyedLockBenchmarks/) | [Previous HTML reports](https://markciliavincenti.github.io/AsyncNonKeyedLockBenchmarks/history/) | [GitHub Actions runs](https://github.com/MarkCiliaVincenti/AsyncNonKeyedLockBenchmarks/actions/workflows/dotnet.yml)
 
 Each benchmark uses one shared lock. The first worker holds it until every worker has attempted acquisition. Each worker then repeatedly acquires the lock, performs the workload and releases the lock. BenchmarkDotNet measures the entire batch, including worker startup and completion.
 
@@ -28,7 +28,7 @@ dotnet run --project AsyncNonKeyedLockBenchmarks -c Release -- --filter '*GuidRe
 
 ## Solutions tested
 1. AsyncNonKeyedLocker (from [AsyncKeyedLock](https://github.com/MarkCiliaVincenti/AsyncKeyedLock))
-2. AsyncLock (from [Nito.AsyncEx.Coordination](https://github.com/StephenCleary/AsyncEx) by Stephen Cleary)
-3. AsyncLock (from [AsyncUtilities](https://github.com/i3arnon/AsyncUtilities) by Bar Arnon)
-4. AsyncLock (from [NeoSmart.AsyncLock](https://github.com/neosmart/AsyncLock) by Mahmoud Al-Qudsi)
+2. AsyncLock (from [AsyncUtilities](https://github.com/i3arnon/AsyncUtilities) by Bar Arnon)
+3. AsyncLock (from [NeoSmart.AsyncLock](https://github.com/neosmart/AsyncLock) by Mahmoud Al-Qudsi)
+4. AsyncLock (from [Nito.AsyncEx.Coordination](https://github.com/StephenCleary/AsyncEx) by Stephen Cleary)
 5. AsyncLock (from [ProtoPromise](https://github.com/timcassell/ProtoPromise) by Tim Cassell)

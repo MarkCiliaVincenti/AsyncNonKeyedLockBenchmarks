@@ -74,12 +74,6 @@ public class Benchmarks
     [Benchmark(Baseline = true, Description = "AsyncNonKeyedLocker")]
     public Task AsyncNonKeyedLock() => RunTests(() => _locker.LockAsync());
 
-    [GlobalSetup(Target = nameof(AsyncEx))]
-    public void SetupAsyncEx() => _asyncEx = new();
-
-    [Benchmark(Description = "Nito.AsyncEx.Coordination")]
-    public Task AsyncEx() => RunTests(() => new ValueTask<IDisposable>(_asyncEx.LockAsync().AsTask()));
-
     [GlobalSetup(Target = nameof(AsyncUtilities))]
     public void SetupAsyncUtilities() => _asyncUtilities = new();
 
@@ -91,6 +85,12 @@ public class Benchmarks
 
     [Benchmark(Description = "NeoSmart.AsyncLock")]
     public Task NeoSmart() => RunTests(() => new ValueTask<IDisposable>(_neoSmart.LockAsync()));
+
+    [GlobalSetup(Target = nameof(AsyncEx))]
+    public void SetupAsyncEx() => _asyncEx = new();
+
+    [Benchmark(Description = "Nito.AsyncEx.Coordination")]
+    public Task AsyncEx() => RunTests(() => new ValueTask<IDisposable>(_asyncEx.LockAsync().AsTask()));
 
     [GlobalSetup(Target = nameof(ProtoPromise))]
     public void SetupProtoPromise() => _protoPromise = new();

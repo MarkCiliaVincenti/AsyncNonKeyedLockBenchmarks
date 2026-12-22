@@ -31,10 +31,15 @@ jobs:
         run: >-
           dotnet run --framework net10.0 --configuration Release --
           --filter '*GuidReversals: ${{ matrix.reversals }}, Setting: ${{ matrix.setting }}*'
+      - name: Record resolved package versions
+        working-directory: AsyncNonKeyedLockBenchmarks
+        run: dotnet list package --no-restore --format json > BenchmarkDotNet.Artifacts/results/packages.json
       - uses: actions/upload-artifact@v4
         with:
           name: benchmark-${{ matrix.reversals }}-${{ matrix.setting }}
-          path: AsyncNonKeyedLockBenchmarks/BenchmarkDotNet.Artifacts/results/*-report-full-compressed.json
+          path: |
+            AsyncNonKeyedLockBenchmarks/BenchmarkDotNet.Artifacts/results/*-report-full-compressed.json
+            AsyncNonKeyedLockBenchmarks/BenchmarkDotNet.Artifacts/results/packages.json
           if-no-files-found: error
 
   publish:
@@ -50,24 +55,16 @@ jobs:
         with:
           pattern: benchmark-*
           path: reports
-      - name: Validate reports and build the latest results page
-        run: python .github/benchmark_report.py
-      - name: Update benchmark history locally
-        uses: benchmark-action/github-action-benchmark@v1
+      - name: Check out published reports
+        uses: actions/checkout@v4
         with:
-          name: Benchmark.Net Benchmark
-          tool: benchmarkdotnet
-          output-file-path: combined.json
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          auto-push: false
-          alert-threshold: '200%'
-          comment-on-alert: true
-          fail-on-alert: true
-          alert-comment-cc-users: '@MarkCiliaVincenti'
+          ref: gh-pages
+          path: pages
+      - name: Validate reports and build the latest results and history
+        run: python .github/benchmark_report.py
       - name: Publish latest results and history together
+        working-directory: pages
         run: |
-          git switch gh-pages
-          cp reports/index.html index.html
-          git add index.html
+          git add index.html history
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Update latest benchmark results for $GITHUB_SHA"
           git push origin gh-pages
