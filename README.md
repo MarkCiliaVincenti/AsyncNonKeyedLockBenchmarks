@@ -2,15 +2,16 @@
 
 [Latest benchmark results](https://markciliavincenti.github.io/AsyncNonKeyedLockBenchmarks/) | [Previous HTML reports](https://markciliavincenti.github.io/AsyncNonKeyedLockBenchmarks/history/) | [GitHub Actions runs](https://github.com/MarkCiliaVincenti/AsyncNonKeyedLockBenchmarks/actions/workflows/dotnet.yml)
 
-Each benchmark uses one shared lock. The first worker holds it until every worker has attempted acquisition. Each worker then repeatedly acquires the lock, performs the workload and releases the lock. BenchmarkDotNet measures the entire batch, including worker startup and completion.
+Each benchmark uses one shared lock. Each worker runs on its own thread, and all the threads are released together so the workers contend for the lock at once. Workers use `PoolingAsyncValueTaskMethodBuilder` to keep their own allocations out of the results. Each worker repeatedly acquires the lock, performs the workload and releases the lock. BenchmarkDotNet measures the entire batch, including worker startup and completion.
 
 | Acquisitions per worker | Concurrent workers | Total acquisitions |
 | ---: | ---: | ---: |
-| 200 | 100 | 20,000 |
-| 200 | 10,000 | 2,000,000 |
-| 10,000 | 100 | 1,000,000 |
+| 10,000 | 1 | 10,000 |
+| 1,000 | 10 | 10,000 |
+| 100 | 100 | 10,000 |
+| 10 | 1,000 | 10,000 |
 
-Each configuration runs with 0, 1 and 5 deterministic GUID string reversals inside each acquisition. GitHub Actions runs the nine workloads in parallel, comparing all five implementations on the same runner for each workload. Compare timings within a workload because runners can differ.
+Each configuration runs with 0, 1 and 5 deterministic GUID string reversals inside each acquisition. GitHub Actions runs the 12 workloads in parallel, comparing all five implementations on the same runner for each workload. Compare timings within a workload because runners can differ.
 
 ## Run locally
 

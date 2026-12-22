@@ -35,7 +35,7 @@ for path in reports.glob("*/*-report-full-compressed.json"):
     versions = {p["id"]: p["resolvedVersion"] for p in framework["topLevelPackages"]}
     groups[workload] = rows, versions
 
-expected = {(ops, workers, n) for ops, workers in [(200, 100), (200, 10000), (10000, 100)]
+expected = {(ops, workers, n) for ops, workers in [(10000, 1), (1000, 10), (100, 100), (10, 1000)]
             for n in [0, 1, 5]}
 if groups.keys() != expected:
     raise SystemExit(f"Unexpected or missing workloads: {groups.keys() ^ expected}")

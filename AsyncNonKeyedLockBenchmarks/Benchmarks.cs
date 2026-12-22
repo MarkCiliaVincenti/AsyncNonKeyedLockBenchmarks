@@ -1,6 +1,8 @@
 using AsyncKeyedLock;
 using BenchmarkDotNet.Attributes;
 using DeterministicGuids;
+using Proto.Utilities.Benchmark;
+using System.Runtime.CompilerServices;
 
 namespace AsyncNonKeyedLockBenchmarks;
 
@@ -13,9 +15,10 @@ public class Benchmarks
     public (int OperationsPerWorker, int Contention) Setting { get; set; }
     public (int OperationsPerWorker, int Contention)[] Configurations { get; } =
     {
-        (200, 100),
-        (200, 10_000),
-        (10_000, 100)
+        (10_000, 1),
+        (1_000, 10),
+        (100, 100),
+        (10, 1_000)
     };
 
     [Params(0, 1, 5)] public int GuidReversals { get; set; }
@@ -25,6 +28,8 @@ public class Benchmarks
     private AsyncUtilities.AsyncLock _asyncUtilities = null!;
     private NeoSmart.AsyncLock.AsyncLock _neoSmart = null!;
     private Proto.Promises.Threading.AsyncLock _protoPromise = null!;
+
+    private AsyncBenchmarkThreadHelper _threadHelper = null!;
 
     private void Operation()
     {
@@ -36,65 +41,142 @@ public class Benchmarks
         }
     }
 
-    private Task RunTests<TReleaser>(Func<ValueTask<TReleaser>> acquire)
-        where TReleaser : IDisposable
+    private void SetupWorkers(Func<ValueTask> worker, int contention)
     {
-        var (operationsPerWorker, contention) = Setting;
-        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var workers = new Task[contention];
-        for (int i = 0; i < workers.Length; i++)
+        _threadHelper = [with(contention)];
+        for (int i = 0; i < contention; i++)
         {
-            workers[i] = RunWorker();
+            _threadHelper.Add(worker);
         }
+    }
 
-        // Hold the first lock until every worker has attempted to acquire it.
-        start.SetResult();
-        return Task.WhenAll(workers);
+    [GlobalCleanup]
+    public void Cleanup()
+    {
+        _threadHelper.Dispose();
+        _locker?.Dispose();
+    }
 
-        async Task RunWorker()
+    [GlobalSetup(Target = nameof(AsyncNonKeyedLock))]
+    public void SetupAsyncNonKeyedLock()
+    {
+        _locker = new();
+        var (operationsPerWorker, contention) = Setting;
+        SetupWorkers(Worker, contention);
+
+        // Pooling worker to avoid interfering with allocation results.
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        async ValueTask Worker()
         {
             for (int i = 0; i < operationsPerWorker; i++)
             {
-                using var releaser = await acquire().ConfigureAwait(false);
-                if (i == 0)
+                using (await _locker.LockAsync().ConfigureAwait(false))
                 {
-                    await start.Task.ConfigureAwait(false);
+                    Operation();
                 }
-                Operation();
             }
         }
     }
 
-    [GlobalSetup(Target = nameof(AsyncNonKeyedLock))]
-    public void SetupAsyncNonKeyedLock() => _locker = new();
-
-    [GlobalCleanup(Target = nameof(AsyncNonKeyedLock))]
-    public void CleanupAsyncNonKeyedLock() => _locker.Dispose();
-
     [Benchmark(Baseline = true, Description = "AsyncNonKeyedLocker")]
-    public Task AsyncNonKeyedLock() => RunTests(() => _locker.LockAsync());
+    public ValueTask AsyncNonKeyedLock() => _threadHelper.ExecuteAndWaitAsync();
 
     [GlobalSetup(Target = nameof(AsyncUtilities))]
-    public void SetupAsyncUtilities() => _asyncUtilities = new();
+    public void SetupAsyncUtilities()
+    {
+        _asyncUtilities = new();
+        var (operationsPerWorker, contention) = Setting;
+        SetupWorkers(Worker, contention);
+
+        // Pooling worker to avoid interfering with allocation results.
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        async ValueTask Worker()
+        {
+            for (int i = 0; i < operationsPerWorker; i++)
+            {
+                using (await _asyncUtilities.LockAsync().ConfigureAwait(false))
+                {
+                    Operation();
+                }
+            }
+        }
+    }
 
     [Benchmark(Description = "AsyncUtilities")]
-    public Task AsyncUtilities() => RunTests(() => _asyncUtilities.LockAsync());
+    public ValueTask AsyncUtilities() => _threadHelper.ExecuteAndWaitAsync();
 
     [GlobalSetup(Target = nameof(NeoSmart))]
-    public void SetupNeoSmart() => _neoSmart = new();
+    public void SetupNeoSmart()
+    {
+        _neoSmart = new();
+        var (operationsPerWorker, contention) = Setting;
+        SetupWorkers(Worker, contention);
+
+        // Pooling worker to avoid interfering with allocation results.
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        async ValueTask Worker()
+        {
+            for (int i = 0; i < operationsPerWorker; i++)
+            {
+                using (await _neoSmart.LockAsync().ConfigureAwait(false))
+                {
+                    Operation();
+                }
+            }
+        }
+    }
 
     [Benchmark(Description = "NeoSmart.AsyncLock")]
-    public Task NeoSmart() => RunTests(() => new ValueTask<IDisposable>(_neoSmart.LockAsync()));
+    public ValueTask NeoSmart() => _threadHelper.ExecuteAndWaitAsync();
 
     [GlobalSetup(Target = nameof(AsyncEx))]
-    public void SetupAsyncEx() => _asyncEx = new();
+    public void SetupAsyncEx()
+    {
+        _asyncEx = new();
+        var (operationsPerWorker, contention) = Setting;
+        SetupWorkers(Worker, contention);
+
+        // Pooling worker to avoid interfering with allocation results.
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        async ValueTask Worker()
+        {
+            for (int i = 0; i < operationsPerWorker; i++)
+            {
+                using (await _asyncEx.LockAsync().ConfigureAwait(false))
+                {
+                    Operation();
+                }
+            }
+        }
+    }
 
     [Benchmark(Description = "Nito.AsyncEx.Coordination")]
-    public Task AsyncEx() => RunTests(() => new ValueTask<IDisposable>(_asyncEx.LockAsync().AsTask()));
+    public ValueTask AsyncEx() => _threadHelper.ExecuteAndWaitAsync();
 
     [GlobalSetup(Target = nameof(ProtoPromise))]
-    public void SetupProtoPromise() => _protoPromise = new();
+    public void SetupProtoPromise()
+    {
+        _protoPromise = new();
+        var (operationsPerWorker, contention) = Setting;
+        SetupWorkers(Worker, contention);
+
+        // ProtoPromise AsyncLock returns Promise, so we await it in an `async Promise` and wrap it in `async ValueTask` for the thread helper.
+        // Other types return Task or ValueTask, so we await them in `async ValueTask` directly.
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        async ValueTask Worker() => await WorkerCore();
+
+        async Proto.Promises.Promise WorkerCore()
+        {
+            for (int i = 0; i < operationsPerWorker; i++)
+            {
+                using (await _protoPromise.LockAsync())
+                {
+                    Operation();
+                }
+            }
+        }
+    }
 
     [Benchmark(Description = "ProtoPromise.AsyncLock")]
-    public Task ProtoPromise() => RunTests(() => _protoPromise.LockAsync().AsValueTask());
+    public ValueTask ProtoPromise() => _threadHelper.ExecuteAndWaitAsync();
 }
