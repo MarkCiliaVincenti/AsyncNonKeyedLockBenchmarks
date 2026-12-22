@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1769255031574,
+  "lastUpdate": 1797929908654,
   "repoUrl": "https://github.com/MarkCiliaVincenti/AsyncNonKeyedLockBenchmarks",
   "entries": {
     "Benchmark.Net Benchmark": [
@@ -3462,6 +3462,210 @@ window.BENCHMARK_DATA = {
             "value": 2570192117.9666667,
             "unit": "ns",
             "range": "± 28782132.8681338"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "markciliavincenti@gmail.com",
+            "name": "Mark Cilia Vincenti",
+            "username": "MarkCiliaVincenti"
+          },
+          "committer": {
+            "email": "markciliavincenti@gmail.com",
+            "name": "Mark Cilia Vincenti",
+            "username": "MarkCiliaVincenti"
+          },
+          "distinct": true,
+          "id": "8e65205d6e42226b2a18a65d999602975c9297e5",
+          "message": "9.0.0",
+          "timestamp": "2026-12-22T09:41:19+01:00",
+          "tree_id": "a069972d468588786fde7920450573c11ad9198f",
+          "url": "https://github.com/MarkCiliaVincenti/AsyncNonKeyedLockBenchmarks/commit/8e65205d6e42226b2a18a65d999602975c9297e5"
+        },
+        "date": 1797929908026,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncNonKeyedLock(Contention: 200000, GuidReversals: 0)",
+            "value": 41877890.191011235,
+            "unit": "ns",
+            "range": "± 5229222.362680138"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncEx(Contention: 200000, GuidReversals: 0)",
+            "value": 144301279.33,
+            "unit": "ns",
+            "range": "± 8496605.483217176"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncUtilities(Contention: 200000, GuidReversals: 0)",
+            "value": 42472114.293814436,
+            "unit": "ns",
+            "range": "± 7565668.324619067"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.NeoSmart(Contention: 200000, GuidReversals: 0)",
+            "value": 608813569.43,
+            "unit": "ns",
+            "range": "± 41536939.785276495"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.ProtoPromise(Contention: 200000, GuidReversals: 0)",
+            "value": 36759933.25,
+            "unit": "ns",
+            "range": "± 2011825.8810140674"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncNonKeyedLock(Contention: 200000, GuidReversals: 1)",
+            "value": 203088781.26666668,
+            "unit": "ns",
+            "range": "± 2585063.646781737"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncEx(Contention: 200000, GuidReversals: 1)",
+            "value": 280595076.96666664,
+            "unit": "ns",
+            "range": "± 2818104.7007592293"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncUtilities(Contention: 200000, GuidReversals: 1)",
+            "value": 201326197.16666666,
+            "unit": "ns",
+            "range": "± 3458512.627117899"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.NeoSmart(Contention: 200000, GuidReversals: 1)",
+            "value": 842888718.8571428,
+            "unit": "ns",
+            "range": "± 27266482.110262215"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.ProtoPromise(Contention: 200000, GuidReversals: 1)",
+            "value": 196770343.26666668,
+            "unit": "ns",
+            "range": "± 2873618.9571572705"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncNonKeyedLock(Contention: 200000, GuidReversals: 5)",
+            "value": 647063064.375,
+            "unit": "ns",
+            "range": "± 12352564.511714257"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncEx(Contention: 200000, GuidReversals: 5)",
+            "value": 621290982.6792452,
+            "unit": "ns",
+            "range": "± 25647530.60858738"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncUtilities(Contention: 200000, GuidReversals: 5)",
+            "value": 642737308.3902439,
+            "unit": "ns",
+            "range": "± 22845572.81255758"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.NeoSmart(Contention: 200000, GuidReversals: 5)",
+            "value": 1347811547.8666666,
+            "unit": "ns",
+            "range": "± 14455772.333643889"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.ProtoPromise(Contention: 200000, GuidReversals: 5)",
+            "value": 632025466.5,
+            "unit": "ns",
+            "range": "± 12347412.937729647"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncNonKeyedLock(Contention: 500000, GuidReversals: 0)",
+            "value": 103240361.74468085,
+            "unit": "ns",
+            "range": "± 10095170.83552949"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncEx(Contention: 500000, GuidReversals: 0)",
+            "value": 389353472.8695652,
+            "unit": "ns",
+            "range": "± 14723402.850492653"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncUtilities(Contention: 500000, GuidReversals: 0)",
+            "value": 105288721.97894737,
+            "unit": "ns",
+            "range": "± 10316576.685739053"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.NeoSmart(Contention: 500000, GuidReversals: 0)",
+            "value": 2001581094.1857142,
+            "unit": "ns",
+            "range": "± 96456348.95621955"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.ProtoPromise(Contention: 500000, GuidReversals: 0)",
+            "value": 91990969.78205128,
+            "unit": "ns",
+            "range": "± 4711380.375194587"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncNonKeyedLock(Contention: 500000, GuidReversals: 1)",
+            "value": 543621963.3333334,
+            "unit": "ns",
+            "range": "± 9585339.032355499"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncEx(Contention: 500000, GuidReversals: 1)",
+            "value": 750940573.8333334,
+            "unit": "ns",
+            "range": "± 9862268.032569608"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncUtilities(Contention: 500000, GuidReversals: 1)",
+            "value": 542218133.8666667,
+            "unit": "ns",
+            "range": "± 5338116.735277258"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.NeoSmart(Contention: 500000, GuidReversals: 1)",
+            "value": 2520110663.133333,
+            "unit": "ns",
+            "range": "± 33094203.78811454"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.ProtoPromise(Contention: 500000, GuidReversals: 1)",
+            "value": 530404982.6,
+            "unit": "ns",
+            "range": "± 6352105.544563358"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncNonKeyedLock(Contention: 500000, GuidReversals: 5)",
+            "value": 1582693271.7666667,
+            "unit": "ns",
+            "range": "± 22508781.49783834"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncEx(Contention: 500000, GuidReversals: 5)",
+            "value": 1599318073.2142856,
+            "unit": "ns",
+            "range": "± 24216244.7639173"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.AsyncUtilities(Contention: 500000, GuidReversals: 5)",
+            "value": 1559021495.7631578,
+            "unit": "ns",
+            "range": "± 52399364.49428146"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.NeoSmart(Contention: 500000, GuidReversals: 5)",
+            "value": 3509649573.4666667,
+            "unit": "ns",
+            "range": "± 63876534.78770959"
+          },
+          {
+            "name": "AsyncNonKeyedLockBenchmarks.Benchmarks.ProtoPromise(Contention: 500000, GuidReversals: 5)",
+            "value": 1537413955.6904762,
+            "unit": "ns",
+            "range": "± 36558877.01974286"
           }
         ]
       }
