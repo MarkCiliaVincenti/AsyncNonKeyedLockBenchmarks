@@ -10,7 +10,13 @@ Each benchmark uses one shared lock. The first worker holds it until every worke
 | 200 | 10,000 | 2,000,000 |
 | 10,000 | 100 | 1,000,000 |
 
-Each configuration runs with 0, 1 and 5 deterministic GUID string reversals inside each acquisition. GitHub Actions runs the nine workloads in parallel, comparing all five implementations on the same runner for each workload. Compare timings within a workload because runners can differ.
+Each configuration runs with 0, 1 and 5 deterministic GUID string reversals inside each acquisition. GitHub Actions runs the nine workloads in parallel, comparing both AsyncKeyedLock package versions on the same runner for each workload. Compare timings within a workload because runners can differ.
+
+## Compare versions
+
+Set the two package versions in [ComparisonConfig.cs](AsyncNonKeyedLockBenchmarks/ComparisonConfig.cs). The first version is the baseline. Keep the project default in [the project file](AsyncNonKeyedLockBenchmarks/AsyncNonKeyedLockBenchmarks.csproj) aligned with the baseline.
+
+Pushing to `comparison` runs [the comparison workflow](.github/workflows/comparison.yml). Both versions must be available to the runner through NuGet. Download the reports from the workflow artifacts. These runs leave the published results from `master` unchanged.
 
 ## Run locally
 
@@ -20,15 +26,8 @@ Run all benchmarks with the .NET 10 SDK from the repository root.
 dotnet run --project AsyncNonKeyedLockBenchmarks -c Release
 ```
 
-For a quick smoke test of all five locks, use a single workload and BenchmarkDotNet's dry job.
+To compare both versions on one workload, run the following command.
 
 ```sh
-dotnet run --project AsyncNonKeyedLockBenchmarks -c Release -- --filter '*GuidReversals: 0, Setting: (200, 100)*' --job Dry
+dotnet run --project AsyncNonKeyedLockBenchmarks -c Release -- --filter '*GuidReversals: 0, Setting: (200, 100)*'
 ```
-
-## Solutions tested
-1. AsyncNonKeyedLocker (from [AsyncKeyedLock](https://github.com/MarkCiliaVincenti/AsyncKeyedLock))
-2. AsyncLock (from [AsyncUtilities](https://github.com/i3arnon/AsyncUtilities) by Bar Arnon)
-3. AsyncLock (from [NeoSmart.AsyncLock](https://github.com/neosmart/AsyncLock) by Mahmoud Al-Qudsi)
-4. AsyncLock (from [Nito.AsyncEx.Coordination](https://github.com/StephenCleary/AsyncEx) by Stephen Cleary)
-5. AsyncLock (from [ProtoPromise](https://github.com/timcassell/ProtoPromise) by Tim Cassell)

@@ -4,6 +4,7 @@ using DeterministicGuids;
 
 namespace AsyncNonKeyedLockBenchmarks;
 
+[Config(typeof(ComparisonConfig))]
 [MemoryDiagnoser]
 [JsonExporterAttribute.Full]
 [JsonExporterAttribute.FullCompressed]
@@ -21,10 +22,6 @@ public class Benchmarks
     [Params(0, 1, 5)] public int GuidReversals { get; set; }
 
     private AsyncNonKeyedLocker _locker = null!;
-    private Nito.AsyncEx.AsyncLock _asyncEx = null!;
-    private AsyncUtilities.AsyncLock _asyncUtilities = null!;
-    private NeoSmart.AsyncLock.AsyncLock _neoSmart = null!;
-    private Proto.Promises.Threading.AsyncLock _protoPromise = null!;
 
     private void Operation()
     {
@@ -71,30 +68,6 @@ public class Benchmarks
     [GlobalCleanup(Target = nameof(AsyncNonKeyedLock))]
     public void CleanupAsyncNonKeyedLock() => _locker.Dispose();
 
-    [Benchmark(Baseline = true, Description = "AsyncNonKeyedLocker")]
+    [Benchmark(Description = "AsyncNonKeyedLocker")]
     public Task AsyncNonKeyedLock() => RunTests(() => _locker.LockAsync());
-
-    [GlobalSetup(Target = nameof(AsyncUtilities))]
-    public void SetupAsyncUtilities() => _asyncUtilities = new();
-
-    [Benchmark(Description = "AsyncUtilities")]
-    public Task AsyncUtilities() => RunTests(() => _asyncUtilities.LockAsync());
-
-    [GlobalSetup(Target = nameof(NeoSmart))]
-    public void SetupNeoSmart() => _neoSmart = new();
-
-    [Benchmark(Description = "NeoSmart.AsyncLock")]
-    public Task NeoSmart() => RunTests(() => new ValueTask<IDisposable>(_neoSmart.LockAsync()));
-
-    [GlobalSetup(Target = nameof(AsyncEx))]
-    public void SetupAsyncEx() => _asyncEx = new();
-
-    [Benchmark(Description = "Nito.AsyncEx.Coordination")]
-    public Task AsyncEx() => RunTests(() => new ValueTask<IDisposable>(_asyncEx.LockAsync().AsTask()));
-
-    [GlobalSetup(Target = nameof(ProtoPromise))]
-    public void SetupProtoPromise() => _protoPromise = new();
-
-    [Benchmark(Description = "ProtoPromise.AsyncLock")]
-    public Task ProtoPromise() => RunTests(() => _protoPromise.LockAsync().AsValueTask());
 }
