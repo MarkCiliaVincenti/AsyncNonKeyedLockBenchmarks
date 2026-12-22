@@ -2,7 +2,7 @@
 
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<AsyncKeyedLockVersion Condition="'$(AsyncKeyedLockVersion)' == ''">9.0.0</AsyncKeyedLockVersion>
@@ -16,7 +16,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="AsyncKeyedLock" Version="[$(AsyncKeyedLockVersion)]" />
-		<PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+		<PackageReference Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
 		<PackageReference Include="DeterministicGuids" Version="1.0.12" />
 	</ItemGroup>
 
