@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AsyncNonKeyedLocker benchmarks</title>
+<style>
+body { font: 1rem/1.5 system-ui, sans-serif; color: #17283e; background: #f3f6fa;
+       max-width: 62rem; margin: auto; padding: 1rem; }
+a { color: #075dab; }
+h1 { font-size: clamp(1.35rem, 4vw, 2rem); margin-bottom: .3rem; }
+h2 { font-size: 1.1rem; margin: 0; }
+section { margin: 1.5rem 0; padding: 1rem; background: white; border-radius: .6rem; }
+div { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: .55rem; white-space: nowrap; border-bottom: 1px solid #dae2eb; }
+th:first-child { text-align: left; }
+tbody tr:first-child { background: #dcf6ec; }
+</style>
+<h1>AsyncNonKeyedLocker benchmarks</h1>
+Latest complete run &middot; <a href="https://github.com/MarkCiliaVincenti/AsyncNonKeyedLockBenchmarks/commit/8721d08834282d709683a14c615522382b4106b9">8721d088</a> &middot;
+<a href="https://github.com/MarkCiliaVincenti/AsyncNonKeyedLockBenchmarks/actions/runs/51022315268">Run and reports</a> &middot;
+<a href="./dev/bench/">History</a> &middot; <a href="https://github.com/MarkCiliaVincenti/AsyncNonKeyedLockBenchmarks">Source</a>
+<p>All workers share one lock. Mean time and managed allocations cover the entire workload.
+Each table highlights the fastest mean. Compare implementations within the same table.</p>
+
+<section>
+<h2>100 workers &times; 200 acquisitions each</h2>
+<p>20,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Mean (ms)</th><th>Std. dev. (ms)</th><th>Allocated (MiB)</th></tr></thead>
+<tbody>
+<tr><th scope="row">ProtoPromise.AsyncLock</th>
+<td>10.73</td><td>0.28</td>
+<td>0.63</td></tr>
+<tr><th scope="row">AsyncNonKeyedLocker</th>
+<td>11.76</td><td>0.11</td>
+<td>3.98</td></tr>
+<tr><th scope="row">AsyncUtilities</th>
+<td>12.47</td><td>0.50</td>
+<td>4.44</td></tr>
+<tr><th scope="row">Nito.AsyncEx.Coordination</th>
+<td>12.52</td><td>0.61</td>
+<td>7.80</td></tr>
+<tr><th scope="row">NeoSmart.AsyncLock</th>
+<td>20.72</td><td>0.83</td>
+<td>12.95</td></tr>
+</tbody></table></div></section>
+<section>
+<h2>100 workers &times; 200 acquisitions each</h2>
+<p>20,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Mean (ms)</th><th>Std. dev. (ms)</th><th>Allocated (MiB)</th></tr></thead>
+<tbody>
+<tr><th scope="row">ProtoPromise.AsyncLock</th>
+<td>26.57</td><td>0.09</td>
+<td>7.65</td></tr>
+<tr><th scope="row">Nito.AsyncEx.Coordination</th>
+<td>27.53</td><td>0.12</td>
+<td>14.82</td></tr>
+<tr><th scope="row">AsyncNonKeyedLocker</th>
+<td>28.51</td><td>0.10</td>
+<td>11.00</td></tr>
+<tr><th scope="row">AsyncUtilities</th>
+<td>29.03</td><td>0.07</td>
+<td>11.46</td></tr>
+<tr><th scope="row">NeoSmart.AsyncLock</th>
+<td>35.79</td><td>0.13</td>
+<td>19.11</td></tr>
+</tbody></table></div></section>
+<section>
+<h2>100 workers &times; 200 acquisitions each</h2>
+<p>20,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Mean (ms)</th><th>Std. dev. (ms)</th><th>Allocated (MiB)</th></tr></thead>
+<tbody>
+<tr><th scope="row">AsyncUtilities</th>
+<td>58.51</td><td>0.86</td>
+<td>39.54</td></tr>
+<tr><th scope="row">Nito.AsyncEx.Coordination</th>
+<td>60.86</td><td>4.23</td>
+<td>42.89</td></tr>
+<tr><th scope="row">ProtoPromise.AsyncLock</th>
+<td>62.38</td><td>4.44</td>
+<td>35.72</td></tr>
+<tr><th scope="row">AsyncNonKeyedLocker</th>
+<td>67.18</td><td>0.72</td>
+<td>39.08</td></tr>
+<tr><th scope="row">NeoSmart.AsyncLock</th>
+<td>94.49</td><td>2.33</td>
+<td>47.37</td></tr>
+</tbody></table></div></section>
+<section>
+<h2>10,000 workers &times; 200 acquisitions each</h2>
+<p>2,000,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Mean (ms)</th><th>Std. dev. (ms)</th><th>Allocated (MiB)</th></tr></thead>
+<tbody>
+<tr><th scope="row">ProtoPromise.AsyncLock</th>
+<td>589.36</td><td>23.94</td>
+<td>62.64</td></tr>
+<tr><th scope="row">AsyncNonKeyedLocker</th>
+<td>699.87</td><td>14.99</td>
+<td>398.18</td></tr>
+<tr><th scope="row">AsyncUtilities</th>
+<td>732.36</td><td>14.31</td>
+<td>444.11</td></tr>
+<tr><th scope="row">Nito.AsyncEx.Coordination</th>
+<td>1,063.04</td><td>58.13</td>
+<td>779.65</td></tr>
+<tr><th scope="row">NeoSmart.AsyncLock</th>
+<td>2,129.35</td><td>119.76</td>
+<td>1,342.91</td></tr>
+</tbody></table></div></section>
+<section>
+<h2>10,000 workers &times; 200 acquisitions each</h2>
+<p>2,000,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Mean (ms)</th><th>Std. dev. (ms)</th><th>Allocated (MiB)</th></tr></thead>
+<tbody>
+<tr><th scope="row">ProtoPromise.AsyncLock</th>
+<td>3,681.11</td><td>16.86</td>
+<td>764.54</td></tr>
+<tr><th scope="row">AsyncUtilities</th>
+<td>4,361.68</td><td>27.19</td>
+<td>1,146.01</td></tr>
+<tr><th scope="row">AsyncNonKeyedLocker</th>
+<td>4,369.63</td><td>40.80</td>
+<td>1,100.08</td></tr>
+<tr><th scope="row">Nito.AsyncEx.Coordination</th>
+<td>4,798.57</td><td>93.86</td>
+<td>1,481.55</td></tr>
+<tr><th scope="row">NeoSmart.AsyncLock</th>
+<td>5,634.95</td><td>15.02</td>
+<td>1,911.13</td></tr>
+</tbody></table></div></section>
+<section>
+<h2>10,000 workers &times; 200 acquisitions each</h2>
+<p>2,000,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Mean (ms)</th><th>Std. dev. (ms)</th><th>Allocated (MiB)</th></tr></thead>
+<tbody>
+<tr><th scope="row">ProtoPromise.AsyncLock</th>
+<td>6,495.97</td><td>88.64</td>
+<td>3,572.16</td></tr>
+<tr><th scope="row">AsyncNonKeyedLocker</th>
+<td>7,274.55</td><td>121.23</td>
+<td>3,907.74</td></tr>
+<tr><th scope="row">AsyncUtilities</th>
+<td>7,840.13</td><td>98.23</td>
+<td>3,953.67</td></tr>
+<tr><th scope="row">Nito.AsyncEx.Coordination</th>
+<td>7,930.33</td><td>144.43</td>
+<td>4,289.56</td></tr>
+<tr><th scope="row">NeoSmart.AsyncLock</th>
+<td>8,287.40</td><td>238.30</td>
+<td>4,721.01</td></tr>
+</tbody></table></div></section>
+<section>
+<h2>100 workers &times; 10,000 acquisitions each</h2>
+<p>1,000,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Mean (ms)</th><th>Std. dev. (ms)</th><th>Allocated (MiB)</th></tr></thead>
+<tbody>
+<tr><th scope="row">ProtoPromise.AsyncLock</th>
+<td>794.67</td><td>21.22</td>
+<td>30.53</td></tr>
+<tr><th scope="row">AsyncNonKeyedLocker</th>
+<td>802.69</td><td>28.64</td>
+<td>198.38</td></tr>
+<tr><th scope="row">Nito.AsyncEx.Coordination</th>
+<td>911.26</td><td>18.02</td>
+<td>389.11</td></tr>
+<tr><th scope="row">AsyncUtilities</th>
+<td>937.23</td><td>27.28</td>
+<td>221.27</td></tr>
+<tr><th scope="row">NeoSmart.AsyncLock</th>
+<td>1,533.56</td><td>103.51</td>
+<td>680.35</td></tr>
+</tbody></table></div></section>
+<section>
+<h2>100 workers &times; 10,000 acquisitions each</h2>
+<p>1,000,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Mean (ms)</th><th>Std. dev. (ms)</th><th>Allocated (MiB)</th></tr></thead>
+<tbody>
+<tr><th scope="row">ProtoPromise.AsyncLock</th>
+<td>1,341.78</td><td>15.12</td>
+<td>381.49</td></tr>
+<tr><th scope="row">Nito.AsyncEx.Coordination</th>
+<td>1,396.74</td><td>12.96</td>
+<td>740.07</td></tr>
+<tr><th scope="row">AsyncUtilities</th>
+<td>1,420.02</td><td>4.64</td>
+<td>572.22</td></tr>
+<tr><th scope="row">AsyncNonKeyedLocker</th>
+<td>1,428.33</td><td>7.67</td>
+<td>549.33</td></tr>
+<tr><th scope="row">NeoSmart.AsyncLock</th>
+<td>1,803.48</td><td>7.53</td>
+<td>955.92</td></tr>
+</tbody></table></div></section>
+<section>
+<h2>100 workers &times; 10,000 acquisitions each</h2>
+<p>1,000,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Mean (ms)</th><th>Std. dev. (ms)</th><th>Allocated (MiB)</th></tr></thead>
+<tbody>
+<tr><th scope="row">ProtoPromise.AsyncLock</th>
+<td>3,823.02</td><td>112.98</td>
+<td>1,785.29</td></tr>
+<tr><th scope="row">Nito.AsyncEx.Coordination</th>
+<td>4,030.31</td><td>108.53</td>
+<td>2,143.87</td></tr>
+<tr><th scope="row">AsyncNonKeyedLocker</th>
+<td>4,455.08</td><td>12.68</td>
+<td>1,953.14</td></tr>
+<tr><th scope="row">AsyncUtilities</th>
+<td>4,646.12</td><td>40.06</td>
+<td>1,976.03</td></tr>
+<tr><th scope="row">NeoSmart.AsyncLock</th>
+<td>4,897.74</td><td>21.09</td>
+<td>2,357.55</td></tr>
+</tbody></table></div></section>
+</html>
