@@ -16,7 +16,8 @@ public class Benchmarks
     {
         (200, 100),
         (200, 10_000),
-        (10_000, 100)
+        (10_000, 100),
+        (100_000, 1)
     };
 
     [Params(0, 1, 5)] public int GuidReversals { get; set; }
