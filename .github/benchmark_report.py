@@ -64,7 +64,8 @@ div { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td { text-align: right; padding: .4rem; white-space: nowrap; border-bottom: 1px solid #dae2eb; }
 th:first-child { text-align: left; }
-.best { background: #dcf6ec; }
+.baseline { background: #e0efff; }
+.best { color: #08613b; font-weight: 700; }
 </style>
 <h1>Async lock benchmarks</h1>"""
 
@@ -73,7 +74,7 @@ page = [header, f"""
 <a href="{repo}/actions/runs/{run}/attempts/{attempt}">Run and reports</a> &middot;
 <a href="./history/">History</a> &middot; <a href="{repo}">Source</a>
 <p>Mean time and managed allocations cover the entire workload on one shared lock.
-Ratios compare each implementation with AsyncNonKeyedLocker (1.00) in the same table.
+Ratios compare each implementation with AsyncNonKeyedLocker (1.00), highlighted in blue.
 Lower is better. Green marks the lowest time and allocations.</p>
 """]
 
@@ -95,10 +96,11 @@ for (operations, workers, reversals), (rows, versions) in sorted(groups.items())
         version = escape(versions[package])
         mean = row["Statistics"]["Mean"]
         allocated = row["Memory"]["BytesAllocatedPerOperation"]
+        row_class = ' class="baseline"' if row is baseline else ''
         time_class = ' class="best"' if mean == fastest else ''
         alloc_class = ' class="best"' if allocated == smallest else ''
         alloc_ratio = f"{allocated / base_bytes:.2f}" if base_bytes else "&mdash;"
-        page.append(f"""<tr><th scope="row">{escape(row["MethodTitle"])}</th>
+        page.append(f"""<tr{row_class}><th scope="row">{escape(row["MethodTitle"])}</th>
 <td><a href="https://www.nuget.org/packages/{package}/{version}">{version}</a></td>
 <td{time_class}>{mean / 1e6:,.2f}</td><td>{mean / base_time:.2f}</td>
 <td{alloc_class}>{allocated / 2**20:,.2f}</td><td>{alloc_ratio}</td></tr>""")
