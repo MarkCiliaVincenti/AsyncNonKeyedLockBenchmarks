@@ -1,4 +1,4 @@
-name: AsyncNonKeyedLocker version comparison
+name: AsyncNonKeyedLockBenchmarks
 on:
   push:
     branches:
@@ -13,26 +13,25 @@ concurrency:
 
 jobs:
   benchmark:
-    name: GUID reversals ${{ matrix.reversals }}, setting ${{ matrix.setting }}
+    name: GUID reversals ${{ matrix.reversals }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         reversals: [0, 1, 5]
-        setting: ['(10000, 1)', '(1000, 10)', '(100, 100)', '(10, 1000)']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
-      - name: Compare AsyncNonKeyedLocker versions
+      - name: Run benchmark
         working-directory: AsyncNonKeyedLockBenchmarks
-        run: >-
-          dotnet run --framework net11.0 --configuration Release --
-          --filter '*GuidReversals: ${{ matrix.reversals }}, Setting: ${{ matrix.setting }}*'
-      - name: Save comparison reports
+        env:
+          BENCHMARK_FILTER: '*GuidReversals: ${{ matrix.reversals }},*'
+        run: dotnet run --framework net11.0 --configuration Release
+      - name: Save benchmark reports
         uses: actions/upload-artifact@v4
         with:
-          name: comparison-${{ matrix.reversals }}-${{ matrix.setting }}
+          name: comparison-reversals-${{ matrix.reversals }}
           path: AsyncNonKeyedLockBenchmarks/BenchmarkDotNet.Artifacts/results/
           if-no-files-found: error

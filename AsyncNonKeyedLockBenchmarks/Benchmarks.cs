@@ -1,79 +1,92 @@
 using AsyncKeyedLock;
 using BenchmarkDotNet.Attributes;
-using DeterministicGuids;
-using Proto.Utilities.Benchmark;
+using BenchmarkDotNet.Configs;
+using BenchmarkDotNet.Jobs;
 using System.Runtime.CompilerServices;
 
-namespace AsyncNonKeyedLockBenchmarks;
-
-[Config(typeof(ComparisonConfig))]
-[MemoryDiagnoser]
-[JsonExporterAttribute.Full]
-[JsonExporterAttribute.FullCompressed]
-public class Benchmarks
+namespace AsyncNonKeyedLockBenchmarks
 {
-    [ParamsSource(nameof(Configurations))]
-    public (int OperationsPerWorker, int Contention) Setting { get; set; }
-    public (int OperationsPerWorker, int Contention)[] Configurations { get; } =
+    [Config(typeof(Config))]
+    [MemoryDiagnoser]
+    [JsonExporterAttribute.Full]
+    [JsonExporterAttribute.FullCompressed]
+    public class Benchmarks
     {
-        (10_000, 1),
-        (1_000, 10),
-        (100, 100),
-        (10, 1_000)
-    };
-
-    [Params(0, 1, 5)] public int GuidReversals { get; set; }
-
-    private AsyncNonKeyedLocker _locker = null!;
-    private AsyncBenchmarkThreadHelper _threadHelper = null!;
-
-    private void Operation()
-    {
-        for (int i = 0; i < GuidReversals; i++)
+        private class Config : ManualConfig
         {
-            var guid = DeterministicGuid.Create(DeterministicGuid.Namespaces.Events, i.ToString());
-            var reversed = new string(guid.ToString().Reverse().ToArray());
-            GC.KeepAlive(reversed);
-        }
-    }
-
-    private void SetupWorkers(Func<ValueTask> worker, int contention)
-    {
-        _threadHelper = new(contention);
-        for (int i = 0; i < contention; i++)
-        {
-            _threadHelper.Add(worker);
-        }
-    }
-
-    [GlobalCleanup]
-    public void Cleanup()
-    {
-        _threadHelper.Dispose();
-        _locker?.Dispose();
-    }
-
-    [GlobalSetup(Target = nameof(AsyncNonKeyedLock))]
-    public void SetupAsyncNonKeyedLock()
-    {
-        _locker = new();
-        var (operationsPerWorker, contention) = Setting;
-        SetupWorkers(Worker, contention);
-
-        // Pool the worker state machine to reduce allocations from the benchmark itself.
-        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
-        async ValueTask Worker()
-        {
-            for (int i = 0; i < operationsPerWorker; i++)
+            public Config()
             {
-                using (await _locker.LockAsync().ConfigureAwait(false))
+                if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true" &&
+                    Environment.GetEnvironmentVariable("BENCHMARK_FILTER") is string filter)
                 {
-                    Operation();
+                    AddFilter(new BenchmarkDotNet.Filters.GlobFilter([filter]));
+                }
+
+                string[] targetVersions = [
+                    "9.0.0",
+                    "9.0.1-alpha.1",
+                    "9.0.1-alpha.2",
+                ];
+
+                AddJob(Job.MediumRun
+                    .WithMsBuildArguments($"/p:AsyncKeyedLockVersion={targetVersions[0]}")
+                    .WithId($"v{targetVersions[0]}")
+                    .WithBaseline(true) // Set the first target version as the baseline
+                );
+
+                for (int i = 1; i < targetVersions.Length; i++)
+                {
+                    AddJob(Job.MediumRun
+                        .WithMsBuildArguments($"/p:AsyncKeyedLockVersion={targetVersions[i]}")
+                        .WithId($"v{targetVersions[i]}")
+                    );
                 }
             }
         }
-    }
 
-    [Benchmark(Description = "AsyncNonKeyedLocker")]
-    public ValueTask AsyncNonKeyedLock() => _threadHelper.ExecuteAndWaitAsync();
+        [ParamsSource(nameof(Configurations))]
+        public (int OperationsPerWorker, int Contention) Setting { get; set; }
+        public (int OperationsPerWorker, int Contention)[] Configurations { get; } =
+        {
+            (100_000, 1),
+            (10_000, 10),
+            (1_000, 100),
+            (100, 1_000)
+        };
+
+        [Params(0, 1, 5)] public int GuidReversals { get; set; }
+
+        private BenchmarkWorkload Workload { get; set; } = null!;
+        private AsyncNonKeyedLocker _locker = null!;
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask RunNonKeyedWorker(int operationsPerWorker, Task start)
+        {
+            for (int i = 0; i < operationsPerWorker; i++)
+            {
+                using var releaser = await _locker.LockAsync().ConfigureAwait(false);
+                if (i == 0)
+                {
+                    await start.ConfigureAwait(false);
+                }
+                Workload.Operation();
+            }
+        }
+
+        [GlobalSetup(Target = nameof(AsyncNonKeyedLock))]
+        public void SetupAsyncNonKeyedLock()
+        {
+            Workload = new(Setting, GuidReversals, RunNonKeyedWorker);
+            _locker = new AsyncNonKeyedLocker();
+        }
+
+        [Benchmark(Description = "AsyncNonKeyedLocker")]
+        public ValueTask AsyncNonKeyedLock() => Workload.Run();
+
+        [GlobalCleanup]
+        public void Cleanup()
+        {
+            _locker?.Dispose();
+        }
+    }
 }
