@@ -1,6 +1,8 @@
 using AsyncKeyedLock;
 using BenchmarkDotNet.Attributes;
 using DeterministicGuids;
+using Proto.Utilities.Benchmark;
+using System.Runtime.CompilerServices;
 
 namespace AsyncNonKeyedLockBenchmarks;
 
@@ -14,15 +16,16 @@ public class Benchmarks
     public (int OperationsPerWorker, int Contention) Setting { get; set; }
     public (int OperationsPerWorker, int Contention)[] Configurations { get; } =
     {
-        (200, 100),
-        (200, 10_000),
-        (10_000, 100),
-        (100_000, 1)
+        (10_000, 1),
+        (1_000, 10),
+        (100, 100),
+        (10, 1_000)
     };
 
     [Params(0, 1, 5)] public int GuidReversals { get; set; }
 
     private AsyncNonKeyedLocker _locker = null!;
+    private AsyncBenchmarkThreadHelper _threadHelper = null!;
 
     private void Operation()
     {
@@ -34,41 +37,43 @@ public class Benchmarks
         }
     }
 
-    private Task RunTests<TReleaser>(Func<ValueTask<TReleaser>> acquire)
-        where TReleaser : IDisposable
+    private void SetupWorkers(Func<ValueTask> worker, int contention)
     {
-        var (operationsPerWorker, contention) = Setting;
-        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var workers = new Task[contention];
-        for (int i = 0; i < workers.Length; i++)
+        _threadHelper = new(contention);
+        for (int i = 0; i < contention; i++)
         {
-            workers[i] = RunWorker();
+            _threadHelper.Add(worker);
         }
+    }
 
-        // Hold the first lock until every worker has attempted to acquire it.
-        start.SetResult();
-        return Task.WhenAll(workers);
+    [GlobalCleanup]
+    public void Cleanup()
+    {
+        _threadHelper.Dispose();
+        _locker?.Dispose();
+    }
 
-        async Task RunWorker()
+    [GlobalSetup(Target = nameof(AsyncNonKeyedLock))]
+    public void SetupAsyncNonKeyedLock()
+    {
+        _locker = new();
+        var (operationsPerWorker, contention) = Setting;
+        SetupWorkers(Worker, contention);
+
+        // Pool the worker state machine to reduce allocations from the benchmark itself.
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        async ValueTask Worker()
         {
             for (int i = 0; i < operationsPerWorker; i++)
             {
-                using var releaser = await acquire().ConfigureAwait(false);
-                if (i == 0)
+                using (await _locker.LockAsync().ConfigureAwait(false))
                 {
-                    await start.Task.ConfigureAwait(false);
+                    Operation();
                 }
-                Operation();
             }
         }
     }
 
-    [GlobalSetup(Target = nameof(AsyncNonKeyedLock))]
-    public void SetupAsyncNonKeyedLock() => _locker = new();
-
-    [GlobalCleanup(Target = nameof(AsyncNonKeyedLock))]
-    public void CleanupAsyncNonKeyedLock() => _locker.Dispose();
-
     [Benchmark(Description = "AsyncNonKeyedLocker")]
-    public Task AsyncNonKeyedLock() => RunTests(() => _locker.LockAsync());
+    public ValueTask AsyncNonKeyedLock() => _threadHelper.ExecuteAndWaitAsync();
 }
