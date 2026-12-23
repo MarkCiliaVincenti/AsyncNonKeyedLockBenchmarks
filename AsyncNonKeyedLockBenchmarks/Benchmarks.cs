@@ -24,8 +24,8 @@ namespace AsyncNonKeyedLockBenchmarks
 
                 string[] targetVersions = [
                     "9.0.0",
-                    "9.0.1-alpha.1",
                     "9.0.1-alpha.2",
+                    "9.0.1-alpha.3"
                 ];
 
                 AddJob(Job.MediumRun
@@ -48,10 +48,10 @@ namespace AsyncNonKeyedLockBenchmarks
         public (int OperationsPerWorker, int Contention) Setting { get; set; }
         public (int OperationsPerWorker, int Contention)[] Configurations { get; } =
         {
-            (100_000, 1),
-            (10_000, 10),
-            (1_000, 100),
-            (100, 1_000)
+            (200, 100),
+            (200, 10_000),
+            (10_000, 100),
+            (100_000, 1)
         };
 
         [Params(0, 1, 5)] public int GuidReversals { get; set; }
