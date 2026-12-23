@@ -24,7 +24,7 @@ for path in reports.glob("*/*-report-full-compressed.json"):
         raise SystemExit(f"Mixed workloads in {path}")
     params = parse_qs(rows[0]["Parameters"])
     operations, workers = map(int, params["Setting"][0].strip("()").split(","))
-    workload = (operations, workers, int(params["GuidReversals"][0]))
+    workload = (workers, operations, int(params["GuidReversals"][0]))
     if workload in groups:
         raise SystemExit(f"Duplicate workload in {path}")
     for row in rows:
@@ -35,7 +35,7 @@ for path in reports.glob("*/*-report-full-compressed.json"):
     versions = {p["id"]: p["resolvedVersion"] for p in framework["topLevelPackages"]}
     groups[workload] = rows, versions
 
-expected = {(ops, workers, n) for ops, workers in [(200, 100), (200, 10000), (10000, 100)]
+expected = {(workers, ops, n) for ops, workers in [(100000, 1), (10000, 10), (1000, 100), (100, 1000)]
             for n in [0, 1, 5]}
 if groups.keys() != expected:
     raise SystemExit(f"Unexpected or missing workloads: {groups.keys() ^ expected}")
@@ -78,9 +78,9 @@ Ratios compare each implementation with AsyncNonKeyedLocker (1.00), highlighted 
 Lower is better. Green marks the lowest time and allocations.</p>
 """]
 
-for (operations, workers, reversals), (rows, versions) in sorted(groups.items()):
+for (workers, operations, reversals), (rows, versions) in sorted(groups.items()):
     page.append(f"""<section>
-<h2>{workers:,} workers &times; {operations:,} acquisitions each</h2>
+<h2>{workers:,} worker{'s' if workers != 1 else ''} &times; {operations:,} acquisitions each</h2>
 <p>{workers * operations:,} total acquisitions &middot; {reversals} GUID reversal{'s' if reversals != 1 else ''} per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
