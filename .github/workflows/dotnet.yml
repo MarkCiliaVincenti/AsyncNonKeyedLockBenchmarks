@@ -14,13 +14,13 @@ concurrency:
 
 jobs:
   benchmark:
-    name: GUID reversals ${{ matrix.reversals }}, setting ${{ matrix.setting }}
+    name: Async work ${{ matrix.async_work }}, setting ${{ matrix.setting }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        reversals: [0, 1, 5]
-        setting: ['(10000, 1)', '(1000, 10)', '(100, 100)', '(10, 1000)']
+        async_work: ['False', 'True']
+        setting: ['(16, 1)', '(8, 2)', '(4, 4)']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -30,13 +30,13 @@ jobs:
         working-directory: AsyncNonKeyedLockBenchmarks
         run: >-
           dotnet run --framework net11.0 --configuration Release --
-          --filter '*GuidReversals: ${{ matrix.reversals }}, Setting: ${{ matrix.setting }}*'
+          --filter '*DoAsyncWork: ${{ matrix.async_work }}, Setting: ${{ matrix.setting }}*'
       - name: Record resolved package versions
         working-directory: AsyncNonKeyedLockBenchmarks
         run: dotnet list package --no-restore --format json > BenchmarkDotNet.Artifacts/results/packages.json
       - uses: actions/upload-artifact@v4
         with:
-          name: benchmark-${{ matrix.reversals }}-${{ matrix.setting }}
+          name: benchmark-${{ matrix.async_work }}-${{ matrix.setting }}
           path: |
             AsyncNonKeyedLockBenchmarks/BenchmarkDotNet.Artifacts/results/*-report-full-compressed.json
             AsyncNonKeyedLockBenchmarks/BenchmarkDotNet.Artifacts/results/packages.json

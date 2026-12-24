@@ -23,8 +23,8 @@ for path in reports.glob("*/*-report-full-compressed.json"):
     if len({row["Parameters"] for row in rows}) != 1:
         raise SystemExit(f"Mixed workloads in {path}")
     params = parse_qs(rows[0]["Parameters"])
-    operations, workers = map(int, params["Setting"][0].strip("()").split(","))
-    workload = (operations, workers, int(params["GuidReversals"][0]))
+    operations, threads = map(int, params["Setting"][0].strip("()").split(","))
+    workload = (operations, threads, params["DoAsyncWork"][0] == "True")
     if workload in groups:
         raise SystemExit(f"Duplicate workload in {path}")
     for row in rows:
@@ -35,8 +35,9 @@ for path in reports.glob("*/*-report-full-compressed.json"):
     versions = {p["id"]: p["resolvedVersion"] for p in framework["topLevelPackages"]}
     groups[workload] = rows, versions
 
-expected = {(ops, workers, n) for ops, workers in [(10000, 1), (1000, 10), (100, 100), (10, 1000)]
-            for n in [0, 1, 5]}
+settings = [(16, 1), (8, 2), (4, 4)]
+expected = {(ops, threads, async_work) for ops, threads in settings
+            for async_work in [False, True]}
 if groups.keys() != expected:
     raise SystemExit(f"Unexpected or missing workloads: {groups.keys() ^ expected}")
 
@@ -78,13 +79,17 @@ Ratios compare each implementation with AsyncNonKeyedLocker (1.00), highlighted 
 Lower is better. Green marks the lowest time and allocations.</p>
 """]
 
-for (operations, workers, reversals), (rows, versions) in sorted(groups.items()):
+def plural(n, word):
+    return f"{n:,} {word}{'s' if n != 1 else ''}"
+
+for (operations, threads, async_work), (rows, versions) in sorted(groups.items()):
+    work = "simulated async work inside the lock" if async_work else "empty critical section"
     page.append(f"""<section>
-<h2>{workers:,} workers &times; {operations:,} acquisitions each</h2>
-<p>{workers * operations:,} total acquisitions &middot; {reversals} GUID reversal{'s' if reversals != 1 else ''} per acquisition</p>
+<h2>{plural(threads, 'thread')} &times; {plural(operations, 'acquisition')} each</h2>
+<p>{plural(threads * operations, 'total acquisition')} &middot; {work}</p>
 <div><table>
-<thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
-<th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
+<thead><tr><th>Implementation</th><th>Version</th><th>Mean (&micro;s)</th><th>Time ratio</th>
+<th>Allocated (B)</th><th>Allocation ratio</th></tr></thead>
 <tbody>""")
     baseline = next(row for row in rows if row["Method"] == "AsyncNonKeyedLock")
     base_time = baseline["Statistics"]["Mean"]
@@ -102,8 +107,8 @@ for (operations, workers, reversals), (rows, versions) in sorted(groups.items())
         alloc_ratio = f"{allocated / base_bytes:.2f}" if base_bytes else "&mdash;"
         page.append(f"""<tr{row_class}><th scope="row">{escape(row["MethodTitle"])}</th>
 <td><a href="https://www.nuget.org/packages/{package}/{version}">{version}</a></td>
-<td{time_class}>{mean / 1e6:,.2f}</td><td>{mean / base_time:.2f}</td>
-<td{alloc_class}>{allocated / 2**20:,.2f}</td><td>{alloc_ratio}</td></tr>""")
+<td{time_class}>{mean / 1e3:,.2f}</td><td>{mean / base_time:.2f}</td>
+<td{alloc_class}>{allocated:,.0f}</td><td>{alloc_ratio}</td></tr>""")
     page.append("</tbody></table></div></section>")
 
 # Use the previous Pages commit to distinguish publications, including reruns.
