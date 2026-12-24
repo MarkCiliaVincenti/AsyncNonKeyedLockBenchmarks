@@ -209,6 +209,10 @@ public class Benchmarks
     [GlobalSetup(Target = nameof(ProtoPromise))]
     public void SetupProtoPromise()
     {
+        // ProtoPromise skips capturing the ExecutionContext by default for performance,
+        // enable it to be more fair to the other types that use `async ValueTask` that captures it by default.
+        Proto.Promises.Promise.Config.AsyncFlowExecutionContextEnabled = true;
+
         _protoPromise = new();
         var (operationsPerWorker, _) = Setting;
         GlobalSetup(source => WorkerLoop(source).AsValueTask());

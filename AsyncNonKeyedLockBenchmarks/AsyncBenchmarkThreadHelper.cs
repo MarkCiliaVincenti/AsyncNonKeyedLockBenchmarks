@@ -1,7 +1,4 @@
-// Source: https://github.com/timcassell/ProtoBenchmarkHelpers/blob/70d15e68ecec56d82da7529127a391c6596e9b50/ProtoBenchmarkHelpers/AsyncBenchmarkThreadHelper.cs
-// Modified: ExecuteAndWaitAsync spin-waits briefly for completion before returning,
-// the async concurrency limit is separate from the thread count (maxAsyncConcurrency),
-// and actions may also return ValueTask<TResult>, whose results are discarded.
+// Source: https://github.com/timcassell/ProtoBenchmarkHelpers/blob/f21db6232146ce58134ed622204977485c493f4b/ProtoBenchmarkHelpers/AsyncBenchmarkThreadHelper.cs
 
 #nullable disable
 
@@ -135,7 +132,7 @@ namespace Proto.Utilities.Benchmark
         }
 
         private readonly Barrier barrier = new(1);
-        private readonly int maxConcurrency;
+        private readonly int maxThreads;
         private readonly int maxAsyncConcurrency;
         private readonly bool isAsyncConcurrencyLimited;
 
@@ -166,36 +163,36 @@ namespace Proto.Utilities.Benchmark
         private ManualResetValueTaskSourceCore<bool> source = new() { RunContinuationsAsynchronously = true };
 
         /// <summary>
-        /// Create a new <see cref="AsyncBenchmarkThreadHelper"/> instance with an optional <paramref name="maxConcurrency"/>.
-        /// At most <paramref name="maxConcurrency"/> actions are in flight at once, including actions that are awaiting asynchronously.
+        /// Create a new <see cref="AsyncBenchmarkThreadHelper"/> instance with an optional <paramref name="maxThreads"/>.
+        /// At most <paramref name="maxThreads"/> actions are in flight at once, including actions that are awaiting asynchronously.
         /// </summary>
-        /// <param name="maxConcurrency">Sets the maximum number of threads that can run actions in parallel. The default of -1 will use <see cref="Environment.ProcessorCount"/>.</param>
-        public AsyncBenchmarkThreadHelper(int maxConcurrency = -1)
-            : this(maxConcurrency, ResolveMaxConcurrency(maxConcurrency))
+        /// <param name="maxThreads">Sets the maximum number of threads that can run actions in parallel. The default of -1 will use <see cref="Environment.ProcessorCount"/>.</param>
+        public AsyncBenchmarkThreadHelper(int maxThreads = -1)
+            : this(maxThreads, ResolveMaxConcurrency(maxThreads))
         {
         }
 
         /// <summary>
         /// Create a new <see cref="AsyncBenchmarkThreadHelper"/> instance with separate limits for threads and for actions in flight.
         /// </summary>
-        /// <param name="maxConcurrency">Sets the maximum number of threads that can run actions in parallel. -1 will use <see cref="Environment.ProcessorCount"/>.</param>
+        /// <param name="maxThreads">Sets the maximum number of threads that can run actions in parallel. -1 will use <see cref="Environment.ProcessorCount"/>.</param>
         /// <param name="maxAsyncConcurrency">
         /// Sets the maximum number of actions that can be in flight at once, including actions that are awaiting asynchronously.
         /// -1 means no limit, so a thread starts the next queued action as soon as its current action yields.
         /// Otherwise it must be at least the number of threads.
         /// </param>
-        public AsyncBenchmarkThreadHelper(int maxConcurrency, int maxAsyncConcurrency)
+        public AsyncBenchmarkThreadHelper(int maxThreads, int maxAsyncConcurrency)
         {
-            maxConcurrency = ResolveMaxConcurrency(maxConcurrency);
-            if (maxAsyncConcurrency != -1 && maxAsyncConcurrency < maxConcurrency)
+            maxThreads = ResolveMaxConcurrency(maxThreads);
+            if (maxAsyncConcurrency != -1 && maxAsyncConcurrency < maxThreads)
             {
                 throw new ArgumentOutOfRangeException(nameof(maxAsyncConcurrency),
-                    "maxAsyncConcurrency must be -1 or at least maxConcurrency (" + maxConcurrency + "). Value: " + maxAsyncConcurrency);
+                    "maxAsyncConcurrency must be -1 or at least maxConcurrency (" + maxThreads + "). Value: " + maxAsyncConcurrency);
             }
-            this.maxConcurrency = maxConcurrency;
+            this.maxThreads = maxThreads;
             this.maxAsyncConcurrency = maxAsyncConcurrency;
             isAsyncConcurrencyLimited = maxAsyncConcurrency != -1;
-            threads = new Thread[this.maxConcurrency];
+            threads = new Thread[this.maxThreads];
             // We use headSentinel to produce a circular linked-list so we never need to check for null.
             headSentinel = new SentinelNode(this);
             headSentinel.next = headSentinel;
@@ -314,7 +311,7 @@ namespace Proto.Utilities.Benchmark
                 return;
             }
 
-            if (runningThreadCount < maxConcurrency - 1) // Subtract 1 because we already have the caller thread to work with.
+            if (runningThreadCount < maxThreads - 1) // Subtract 1 because we already have the caller thread to work with.
             {
                 var threadIndex = runningThreadCount;
                 ++runningThreadCount;
